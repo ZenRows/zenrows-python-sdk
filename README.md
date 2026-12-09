@@ -28,6 +28,7 @@ This package ships three clients:
   - [Adaptive Stealth Mode](#adaptive-stealth-mode)
   - [POST Requests](#post-requests)
   - [PUT Requests](#put-requests)
+  - [Credits in the response body](#credits-in-the-response-body)
   - [Concurrency](#concurrency)
   - [Extract](#extract)
     - [Preparing a domain](#preparing-a-domain)
@@ -161,6 +162,26 @@ response = client.put(url, data={
 
 print(response.text)
 ```
+
+### Credits in the response body
+
+Every response reports the credits billed for the call in the `X-Request-Credits` header. To get the same number in the
+body, for example when a tool between you and Zenrows can only read the body, send `include=credits`. A successful response
+then comes back as one JSON object, which `parse_credits_response()` decodes:
+
+```python
+from zenrows import ZenRowsClient, parse_credits_response
+
+client = ZenRowsClient("YOUR-API-KEY")
+response = client.get("https://httpbin.io/html", params={"include": "credits"})
+
+wrapped = parse_credits_response(response)  # NotCreditsResponseError for an error response
+print("credits:", wrapped.credits)
+page = wrapped.body()  # bytes; decodes base64 for binary bodies such as screenshots
+```
+
+`content` is always the body the same request returns without `include`, as a string, also when that body is JSON: parse it
+yourself. Errors are not wrapped. See [Credits in the response body](https://docs.zenrows.com/fetch/features/include-credits).
 
 ### Concurrency
 

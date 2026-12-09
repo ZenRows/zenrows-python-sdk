@@ -15,15 +15,25 @@ Three clients live here:
 
 from zenrows.__version__ import __version__
 from zenrows.batch import ZenRowsBatchClient
-from zenrows.client import PreparedDomainError, ZenRowsClient, is_no_data_extracted
+from zenrows.client import (
+    CreditsResponse,
+    NotCreditsResponseError,
+    PreparedDomainError,
+    ZenRowsClient,
+    is_no_data_extracted,
+    parse_credits_response,
+)
 from zenrows.crawl import CrawlAPIError, ZenRowsCrawlClient
 
 __all__ = [
     "CrawlAPIError",
+    "CreditsResponse",
+    "NotCreditsResponseError",
     "PreparedDomainError",
     "ZenRowsBatchClient",
     "ZenRowsClient",
     "ZenRowsCrawlClient",
     "__version__",
     "is_no_data_extracted",
+    "parse_credits_response",
 ]
