@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.14.0](https://github.com/ZenRows/zenrows-python-sdk/compare/v1.13.0...v1.14.0) (2026-12-16)
+
+
+### Features
+
+* **client:** read the credits billed for a call from the response body ([3adf566](https://github.com/ZenRows/zenrows-python-sdk/commit/3adf5664f53154bef06df355fa508201c555122b))
+
 ## [1.13.0](https://github.com/ZenRows/zenrows-python-sdk/compare/v1.12.0...v1.13.0) (2026-11-06)
 
 
