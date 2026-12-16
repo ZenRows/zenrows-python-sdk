@@ -12,6 +12,7 @@ For the async (job-based) Batch API, see `zenrows.ZenRowsBatchClient`.
 """
 
 import asyncio
+import base64
 import math
 import numbers
 import os
@@ -21,6 +22,7 @@ import time
 import warnings
 from collections.abc import Mapping
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
 from functools import partial
 from typing import Any
 from urllib.parse import quote
@@ -65,6 +67,61 @@ def is_no_data_extracted(response: requests.Response) -> bool:
     charged, and the client does not retry it."""
     code = _error_code(response)
     return response.status_code == 422 and code is not None and code.lower() == _NO_DATA_EXTRACTED
+
+
+class NotCreditsResponseError(ValueError):
+    """The response is not the body `include=credits` returns: the request
+    did not send `include=credits`, or the response is an error."""
+
+
+@dataclass(frozen=True)
+class CreditsResponse:
+    """The body Fetch returns for a successful request sent with
+    `params={"include": "credits"}`.
+
+    `content` is the body the same request returns without `include`, as a
+    string. It stays a string when that body is JSON (`extract`,
+    `css_extractor`, `outputs`, `json_response`): parse it yourself. When
+    `encoding` is `"base64"`, it holds a binary body (a screenshot, a PDF)
+    base64-encoded: use `body()`. `credits` is the number of credits billed
+    for the call, the same value as the `X-Request-Credits` header.
+    """
+
+    content: str
+    encoding: str
+    credits: int
+
+    def body(self) -> bytes:
+        """The page's bytes, decoding `content` when `encoding` is `"base64"`."""
+        if self.encoding == "base64":
+            return base64.b64decode(self.content)
+        if self.encoding == "utf8":
+            return self.content.encode("utf-8")
+        raise ValueError(f"unknown content encoding {self.encoding!r}")
+
+
+def parse_credits_response(response: requests.Response) -> CreditsResponse:
+    """Decode the body of a successful request sent with `include=credits`.
+
+    Raises `NotCreditsResponseError` for an error response or any other body.
+    """
+    if not 200 <= response.status_code < 300:
+        raise NotCreditsResponseError(f"status {response.status_code} is not a success")
+    try:
+        payload = response.json()
+    except ValueError as exc:
+        raise NotCreditsResponseError("body is not JSON") from exc
+    if (
+        not isinstance(payload, dict)
+        or not isinstance(payload.get("content"), str)
+        or not isinstance(payload.get("encoding"), str)
+        or not isinstance(payload.get("credits"), int)
+        or isinstance(payload.get("credits"), bool)
+    ):
+        raise NotCreditsResponseError("body is not an include=credits response")
+    return CreditsResponse(
+        content=payload["content"], encoding=payload["encoding"], credits=payload["credits"]
+    )
 
 
 def _retry_count(retries: Any) -> int:
